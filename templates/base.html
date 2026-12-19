@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cafe Management System — Manage your cafe operations efficiently">
+    <title>{% block title %}Dashboard{% endblock %} — CaféFlow</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">☕</div>
+                <div>
+                    <h1>CaféFlow</h1>
+                    <span class="brand-sub">Management System</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Main</div>
+                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+
+                <div class="nav-section-title">Operations</div>
+                <a href="{% url 'order_list' %}" class="nav-item {% if 'order' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🧾</span> Orders
+                </a>
+                <a href="{% url 'order_create' %}" class="nav-item {% if request.resolver_match.url_name == 'order_create' %}active{% endif %}">
+                    <span class="nav-icon">➕</span> New Order (POS)
+                </a>
+                <a href="{% url 'table_list' %}" class="nav-item {% if 'table' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🪑</span> Tables
+                </a>
+
+                <div class="nav-section-title">Catalog</div>
+                <a href="{% url 'menu_list' %}" class="nav-item {% if 'menu' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">🍽️</span> Menu Items
+                </a>
+                <a href="{% url 'category_list' %}" class="nav-item {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">📂</span> Categories
+                </a>
+
+                <div class="nav-section-title">Management</div>
+                <a href="{% url 'inventory_list' %}" class="nav-item {% if 'inventory' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">📦</span> Inventory
+                </a>
+                <a href="{% url 'staff_list' %}" class="nav-item {% if 'staff' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">👥</span> Staff
+                </a>
+                <a href="{% url 'reports_dashboard' %}" class="nav-item {% if 'report' in request.resolver_match.url_name %}active{% endif %}">
+                    <span class="nav-icon">📈</span> Reports
+                </a>
+
+                <div class="nav-section-title">Account</div>
+                <a href="{% url 'logout' %}" class="nav-item">
+                    <span class="nav-icon">🚪</span> Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" id="menu-toggle">☰</button>
+                    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+                <div class="topbar-right">
+                    <div class="topbar-user">
+                        <div class="user-avatar">{{ request.user.first_name|default:request.user.username|truncatechars:2|upper }}</div>
+                        <div class="user-info">
+                            <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                            <div class="user-role">{% if request.user.is_superuser %}Admin{% else %}Staff{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Messages -->
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="toast toast-{{ message.tags }}">
+                    {% if message.tags == 'success' %}✓{% elif message.tags == 'error' %}✕{% elif message.tags == 'info' %}ℹ{% else %}⚠{% endif %}
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Page Content -->
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

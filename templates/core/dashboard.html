@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value">₹{{ today_revenue|floatformat:0|intcomma }}</div>
+        <div class="stat-label">Today's Revenue</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🧾</div>
+        <div class="stat-value">{{ today_order_count }}</div>
+        <div class="stat-label">Today's Orders</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-value">{{ pending_orders }}</div>
+        <div class="stat-label">Pending Orders</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🪑</div>
+        <div class="stat-value">{{ occupied_tables }}/{{ total_tables }}</div>
+        <div class="stat-label">Tables Occupied</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2 mb-3">
+    <div class="card">
+        <div class="card-header">
+            <h3>📈 Revenue — Last 7 Days</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h3>🏆 Top Selling Items</h3>
+        </div>
+        {% if popular_items %}
+        <div class="chart-container">
+            <canvas id="popularChart"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 40px 20px;">
+            <div class="empty-icon">📊</div>
+            <p>No sales data yet. Start taking orders!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Quick Actions + Recent Orders -->
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3>⚡ Quick Actions</h3>
+        </div>
+        <div class="btn-group" style="flex-wrap: wrap;">
+            <a href="{% url 'order_create' %}" class="btn btn-primary">➕ New Order</a>
+            <a href="{% url 'menu_item_create' %}" class="btn btn-secondary">🍽️ Add Menu Item</a>
+            <a href="{% url 'table_create' %}" class="btn btn-secondary">🪑 Add Table</a>
+            <a href="{% url 'inventory_create' %}" class="btn btn-secondary">📦 Add Inventory</a>
+            <a href="{% url 'reports_dashboard' %}" class="btn btn-secondary">📈 View Reports</a>
+        </div>
+
+        <div style="margin-top: 24px;">
+            <h4 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 12px;">System Summary</h4>
+            <div class="summary-strip" style="flex-direction: column;">
+                <div class="summary-item">
+                    <span class="summary-dot" style="background: var(--success);"></span>
+                    <span>Menu Items: <strong>{{ total_menu_items }}</strong></span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-dot" style="background: var(--warning);"></span>
+                    <span>Low Stock Items: <strong>{{ low_stock_count }}</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>🕐 Recent Orders</h3>
+            <a href="{% url 'order_list' %}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        {% if recent_orders %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Table</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td><a href="{% url 'order_detail' order.pk %}">#{{ order.id }}</a></td>
+                    <td>{% if order.table %}T{{ order.table.number }}{% else %}Takeaway{% endif %}</td>
+                    <td>₹{{ order.total_amount|floatformat:0 }}</td>
+                    <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state" style="padding: 40px 20px;">
+            <div class="empty-icon">🧾</div>
+            <p>No orders yet. Create your first order!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Revenue Chart
+    const revenueLabels = {{ revenue_labels|safe }};
+    const revenueData = {{ revenue_data|safe }};
+    createLineChart('revenueChart', revenueLabels, revenueData, 'Revenue (₹)', '#6366f1');
+
+    // Popular Items Chart
+    {% if popular_items %}
+    const popLabels = [{% for item in popular_items %}'{{ item.menu_item__name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+    const popData = [{% for item in popular_items %}{{ item.total_qty }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    createBarChart('popularChart', popLabels, popData, 'Quantity Sold', '#06b6d4');
+    {% endif %}
+</script>
+{% endblock %}

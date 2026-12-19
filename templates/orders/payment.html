@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Payment — Order #{{ order.id }}{% endblock %}
+{% block page_title %}Process Payment{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width: 500px;">
+    <div class="card">
+        <h3 style="text-align: center; margin-bottom: 8px;">💳 Payment for Order #{{ order.id }}</h3>
+        <p class="text-muted" style="text-align: center; margin-bottom: 20px;">
+            {% if order.table %}Table {{ order.table.number }} · {% endif %}{{ order.items.count }} item{{ order.items.count|pluralize }}
+        </p>
+
+        <div class="payment-amount">
+            <div class="amount">₹{{ order.total_amount|floatformat:0|intcomma }}</div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div style="margin-bottom: 24px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px;">Payment Method</label>
+                <div class="payment-methods">
+                    <label class="payment-method-btn" id="method-cash">
+                        <input type="radio" name="method" value="cash" checked style="display:none;">
+                        <span class="method-icon">💵</span>
+                        <span class="method-name">Cash</span>
+                    </label>
+                    <label class="payment-method-btn" id="method-card">
+                        <input type="radio" name="method" value="card" style="display:none;">
+                        <span class="method-icon">💳</span>
+                        <span class="method-name">Card</span>
+                    </label>
+                    <label class="payment-method-btn" id="method-upi">
+                        <input type="radio" name="method" value="upi" style="display:none;">
+                        <span class="method-icon">📱</span>
+                        <span class="method-name">UPI</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions" style="justify-content: center;">
+                <a href="{% url 'order_detail' order.pk %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-success" style="min-width: 200px; justify-content: center;">✓ Confirm Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Payment method selection highlight
+    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        });
+    });
+    document.querySelector('.payment-method-btn').classList.add('selected');
+</script>
+{% endblock %}

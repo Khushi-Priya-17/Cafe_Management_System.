@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📂 Categories</h2>
+    <div class="page-header-actions">
+        <a href="{% url 'menu_list' %}" class="btn btn-secondary">🍽️ Menu Items</a>
+        <a href="{% url 'category_create' %}" class="btn btn-primary">➕ Add Category</a>
+    </div>
+</div>
+
+{% if categories %}
+<div class="grid-3">
+    {% for cat in categories %}
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 12px;">{{ cat.icon }}</div>
+        <h3 style="margin-bottom: 4px;">{{ cat.name }}</h3>
+        {% if cat.description %}
+        <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 12px;">{{ cat.description }}</p>
+        {% endif %}
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+            {{ cat.item_count }} item{{ cat.item_count|pluralize }}
+        </p>
+        <span class="badge {% if cat.is_active %}badge-available{% else %}badge-cancelled{% endif %}" style="margin-bottom: 16px;">
+            {% if cat.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        <div class="btn-group" style="justify-content: center; margin-top: 12px;">
+            <a href="{% url 'category_edit' cat.pk %}" class="btn btn-sm btn-secondary">✏️ Edit</a>
+            <form method="post" action="{% url 'category_delete' cat.pk %}" class="delete-form" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📂</div>
+    <h3>No categories yet</h3>
+    <p>Create categories to organize your menu items.</p>
+    <a href="{% url 'category_create' %}" class="btn btn-primary">➕ Add Category</a>
+</div>
+{% endif %}
+{% endblock %}

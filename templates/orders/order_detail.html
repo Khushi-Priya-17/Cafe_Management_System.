@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Order #{{ order.id }}{% endblock %}
+{% block page_title %}Order #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🧾 Order #{{ order.id }}</h2>
+    <div class="page-header-actions">
+        <a href="{% url 'order_list' %}" class="btn btn-secondary">← Back to Orders</a>
+        {% if not has_payment %}
+        <a href="{% url 'order_payment' order.pk %}" class="btn btn-success">💳 Process Payment</a>
+        {% else %}
+        <a href="{% url 'order_receipt' order.pk %}" class="btn btn-primary">🧾 View Receipt</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Order Info -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Order Details</h3>
+            <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Type</div>
+                <div style="font-weight: 600;">{{ order.get_order_type_display }}</div>
+            </div>
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Table</div>
+                <div style="font-weight: 600;">{% if order.table %}Table {{ order.table.number }}{% else %}—{% endif %}</div>
+            </div>
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Staff</div>
+                <div style="font-weight: 600;">{{ order.staff.get_full_name|default:order.staff.username|default:"—" }}</div>
+            </div>
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Created</div>
+                <div style="font-weight: 600;">{{ order.created_at|date:"M d, Y H:i" }}</div>
+            </div>
+        </div>
+
+        {% if order.notes %}
+        <div style="margin-top: 12px; padding: 12px; background: var(--bg-glass); border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 4px;">Notes</div>
+            <div>{{ order.notes }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Status Actions -->
+        {% if order.status != 'served' and order.status != 'cancelled' %}
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <div class="text-muted" style="font-size: 0.8rem; margin-bottom: 10px;">Update Status</div>
+            <div class="btn-group">
+                {% if order.status == 'pending' %}
+                <form method="post" action="{% url 'order_update_status' order.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="preparing">
+                    <button class="btn btn-sm btn-warning">🔥 Start Preparing</button>
+                </form>
+                {% endif %}
+                {% if order.status == 'preparing' %}
+                <form method="post" action="{% url 'order_update_status' order.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="ready">
+                    <button class="btn btn-sm btn-success">✅ Mark Ready</button>
+                </form>
+                {% endif %}
+                {% if order.status == 'ready' %}
+                <form method="post" action="{% url 'order_update_status' order.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="served">
+                    <button class="btn btn-sm btn-success">🍽️ Mark Served</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'order_update_status' order.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="cancelled">
+                    <button class="btn btn-sm btn-danger">✕ Cancel</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Order Items -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Items Ordered</h3>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th class="text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items.all %}
+                <tr>
+                    <td style="font-weight: 600;">{{ item.menu_item.name }}</td>
+                    <td>₹{{ item.unit_price|floatformat:0 }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td class="text-right" style="font-weight: 600;">₹{{ item.subtotal|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="text-align: right; padding: 16px 16px 0; border-top: 1px solid var(--border); margin-top: 8px;">
+            <span class="text-muted">Total: </span>
+            <span style="font-size: 1.5rem; font-weight: 800; color: var(--accent-primary-light);">₹{{ order.total_amount|floatformat:0|intcomma }}</span>
+        </div>
+
+        {% if has_payment %}
+        <div style="margin-top: 16px; padding: 12px; background: var(--success-bg); border-radius: var(--radius-sm); text-align: center;">
+            <span class="text-success" style="font-weight: 600;">✓ Paid via {{ order.payment.get_method_display }} on {{ order.payment.paid_at|date:"M d, H:i" }}</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

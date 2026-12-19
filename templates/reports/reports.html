@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics & Reports — CaféFlow{% endblock %}
+{% block page_title %}Sales Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>📈 Business Analytics & Insights</h2>
+        <p class="text-muted">Analyze sales performance, top menu favorites, and customer dining patterns</p>
+    </div>
+    <div class="page-header-actions">
+        <select id="time-range-select" class="filter-select" onchange="loadAllReports(this.value)">
+            <option value="7">Last 7 Days</option>
+            <option value="14">Last 14 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+        </select>
+    </div>
+</div>
+
+<!-- Summary Stat Cards (dynamic) -->
+<div class="stats-grid mb-3">
+    <div class="stat-card">
+        <div class="stat-icon">💵</div>
+        <div class="stat-value" id="stat-total-revenue">₹0</div>
+        <div class="stat-label">Total Revenue in Period</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value" id="stat-total-orders">0</div>
+        <div class="stat-label">Total Orders Completed</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value" id="stat-avg-order">₹0</div>
+        <div class="stat-label">Average Order Value</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🍽️</div>
+        <div class="stat-value" id="stat-dine-in-ratio">0%</div>
+        <div class="stat-label">Dine-in Preference</div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2 mb-3">
+    <!-- Revenue Trend -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📈 Revenue Trend</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="revenueTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Order Counts Trend -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🧾 Daily Order Volume</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="orderVolumeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Top Selling Items -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🏆 Top Selling Items</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="topItemsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Dining Breakdown -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🪑 Order Type Distribution</h3>
+        </div>
+        <div class="chart-container" style="max-height: 280px;">
+            <canvas id="orderTypeChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let revenueChartInstance = null;
+    let volumeChartInstance = null;
+    let topItemsChartInstance = null;
+    let orderTypeChartInstance = null;
+
+    async function loadAllReports(days = 30) {
+        // Fetch Sales & Volume Data
+        try {
+            const salesRes = await fetch(`/reports/api/sales/?days=${days}`);
+            const salesData = await salesRes.json();
+
+            // Calculate totals
+            const totalRev = salesData.revenue.reduce((a, b) => a + b, 0);
+            const totalOrd = salesData.order_counts.reduce((a, b) => a + b, 0);
+            const avgOrd = totalOrd > 0 ? (totalRev / totalOrd) : 0;
+
+            document.getElementById('stat-total-revenue').textContent = `₹${Math.round(totalRev).toLocaleString()}`;
+            document.getElementById('stat-total-orders').textContent = totalOrd.toLocaleString();
+            document.getElementById('stat-avg-order').textContent = `₹${Math.round(avgOrd).toLocaleString()}`;
+
+            // Render Revenue Chart
+            if (revenueChartInstance) revenueChartInstance.destroy();
+            revenueChartInstance = createLineChart('revenueTrendChart', salesData.labels, salesData.revenue, 'Revenue (₹)', '#6366f1');
+
+            // Render Volume Chart
+            if (volumeChartInstance) volumeChartInstance.destroy();
+            volumeChartInstance = createBarChart('orderVolumeChart', salesData.labels, salesData.order_counts, 'Orders', '#06b6d4');
+        } catch (err) {
+            console.error('Error fetching sales:', err);
+        }
+
+        // Fetch Top Items
+        try {
+            const itemsRes = await fetch(`/reports/api/top-items/?days=${days}`);
+            const itemsData = await itemsRes.json();
+
+            const labels = itemsData.items.map(i => i.menu_item__name);
+            const counts = itemsData.items.map(i => i.total_qty);
+
+            if (topItemsChartInstance) topItemsChartInstance.destroy();
+            topItemsChartInstance = createBarChart('topItemsChart', labels, counts, 'Units Sold', '#22c55e');
+        } catch (err) {
+            console.error('Error fetching top items:', err);
+        }
+
+        // Fetch Order Type Distribution
+        try {
+            const typesRes = await fetch(`/reports/api/order-types/?days=${days}`);
+            const typesData = await typesRes.json();
+
+            const total = typesData.dine_in + typesData.takeaway;
+            const dineInRatio = total > 0 ? Math.round((typesData.dine_in / total) * 100) : 0;
+            document.getElementById('stat-dine-in-ratio').textContent = `${dineInRatio}%`;
+
+            if (orderTypeChartInstance) orderTypeChartInstance.destroy();
+            orderTypeChartInstance = createDoughnutChart('orderTypeChart', ['Dine In', 'Takeaway'], [typesData.dine_in, typesData.takeaway]);
+        } catch (err) {
+            console.error('Error fetching order types:', err);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadAllReports(30);
+    });
+</script>
+{% endblock %}

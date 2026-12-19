@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Receipt — Order #{{ order.id }}{% endblock %}
+{% block page_title %}Receipt{% endblock %}
+
+{% block content %}
+<div style="max-width: 440px; margin: 0 auto;">
+    <div style="text-align: right; margin-bottom: 16px;" class="no-print">
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Print Receipt</button>
+        <a href="{% url 'order_list' %}" class="btn btn-secondary">← Back to Orders</a>
+    </div>
+
+    <div class="receipt">
+        <div class="receipt-header">
+            <h2>☕ CaféFlow</h2>
+            <p>123 Coffee Street, Café Town</p>
+            <p>Tel: +91 98765 43210</p>
+            <p style="margin-top: 8px;">{{ order.created_at|date:"d M Y, h:i A" }}</p>
+        </div>
+
+        <div class="receipt-body">
+            <div class="receipt-row">
+                <span>Order #</span>
+                <span>{{ order.id }}</span>
+            </div>
+            <div class="receipt-row">
+                <span>Type</span>
+                <span>{{ order.get_order_type_display }}</span>
+            </div>
+            {% if order.table %}
+            <div class="receipt-row">
+                <span>Table</span>
+                <span>{{ order.table.number }}</span>
+            </div>
+            {% endif %}
+            <div class="receipt-row">
+                <span>Staff</span>
+                <span>{{ order.staff.get_full_name|default:order.staff.username }}</span>
+            </div>
+
+            <div class="receipt-divider"></div>
+
+            {% for item in order.items.all %}
+            <div class="receipt-row">
+                <span>{{ item.quantity }}x {{ item.menu_item.name }}</span>
+                <span>₹{{ item.subtotal|floatformat:0 }}</span>
+            </div>
+            {% endfor %}
+
+            <div class="receipt-divider"></div>
+
+            <div class="receipt-row receipt-total">
+                <span>TOTAL</span>
+                <span>₹{{ order.total_amount|floatformat:0|intcomma }}</span>
+            </div>
+
+            {% if order.payment %}
+            <div class="receipt-divider"></div>
+            <div class="receipt-row">
+                <span>Paid via</span>
+                <span>{{ order.payment.get_method_display }}</span>
+            </div>
+            <div class="receipt-row">
+                <span>Paid at</span>
+                <span>{{ order.payment.paid_at|date:"h:i A" }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="receipt-footer">
+            <p>Thank you for visiting CaféFlow!</p>
+            <p>Have a great day ☕</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

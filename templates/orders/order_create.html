@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}New Order — POS{% endblock %}
+{% block page_title %}New Order{% endblock %}
+
+{% block content %}
+<div class="pos-layout">
+    <!-- Menu Items -->
+    <div class="pos-menu">
+        <div class="pos-categories">
+            <button class="pos-category-btn active" data-category="all" onclick="filterPOSCategory('all')">All</button>
+            {% for cat in categories %}
+            <button class="pos-category-btn" data-category="{{ cat.id }}" onclick="filterPOSCategory('{{ cat.id }}')">
+                {{ cat.icon }} {{ cat.name }}
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="pos-items-grid">
+            {% for item in menu_items %}
+            <div class="pos-item" data-category="{{ item.category_id }}" onclick="cart.addItem({{ item.id }}, '{{ item.name|escapejs }}', '{{ item.price }}')">
+                <div class="pos-item-icon">{{ item.category.icon }}</div>
+                <div class="pos-item-name">{{ item.name }}</div>
+                <div class="pos-item-price">₹{{ item.price|floatformat:0 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not menu_items %}
+        <div class="empty-state">
+            <div class="empty-icon">🍽️</div>
+            <h3>No menu items available</h3>
+            <p>Add menu items first to start taking orders.</p>
+            <a href="{% url 'menu_item_create' %}" class="btn btn-primary">➕ Add Menu Item</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cart -->
+    <div class="pos-cart">
+        <div class="pos-cart-header">
+            <h3>🛒 Cart <span id="cart-count" class="badge badge-pending" style="font-size: 0.75rem;">0</span></h3>
+        </div>
+
+        <div class="pos-cart-empty" id="cart-empty">
+            <div class="empty-icon">🛒</div>
+            <p>Click on menu items to add them to your order</p>
+        </div>
+
+        <div id="cart-content" style="display: none; flex-direction: column; flex: 1;">
+            <div class="pos-cart-items" id="cart-items"></div>
+
+            <div class="pos-cart-footer">
+                <div class="pos-cart-total">
+                    <span>Total</span>
+                    <span class="total-amount" id="cart-total">₹0.00</span>
+                </div>
+
+                <div class="pos-cart-meta">
+                    <select id="order-type">
+                        <option value="dine_in">🪑 Dine In</option>
+                        <option value="takeaway">🥡 Takeaway</option>
+                    </select>
+                    <select id="order-table">
+                        <option value="">No Table</option>
+                        {% for table in tables %}
+                        <option value="{{ table.id }}">Table {{ table.number }} ({{ table.capacity }} seats)</option>
+                        {% endfor %}
+                    </select>
+                    <textarea id="order-notes" placeholder="Special instructions..." rows="2"></textarea>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="cart.submitOrder()">
+                    ✓ Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const cart = new POSCart();
+</script>
+{% endblock %}

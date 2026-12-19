@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Tables — CaféFlow{% endblock %}
+{% block page_title %}Table Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>🪑 Floor Plan & Tables</h2>
+        <p class="text-muted">Monitor live table occupancy and manage seating arrangements</p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{% url 'table_create' %}" class="btn btn-primary">➕ Add Table</a>
+    </div>
+</div>
+
+<!-- Summary Strip -->
+<div class="summary-strip">
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--success);"></span>
+        <span>Available: <strong class="summary-count text-success">{{ available }}</strong></span>
+    </div>
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--danger);"></span>
+        <span>Occupied: <strong class="summary-count text-danger">{{ occupied }}</strong></span>
+    </div>
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--warning);"></span>
+        <span>Reserved: <strong class="summary-count text-warning">{{ reserved }}</strong></span>
+    </div>
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--accent-primary-light);"></span>
+        <span>Total Tables: <strong class="summary-count">{{ tables|length }}</strong></span>
+    </div>
+</div>
+
+{% if tables %}
+<div class="table-grid">
+    {% for table in tables %}
+    <div class="table-card {{ table.status }}">
+        <div class="table-number">T-{{ table.number }}</div>
+        <div class="table-seats">👥 {{ table.capacity }} Seats</div>
+        <div class="table-location">📍 {{ table.get_location_display }}</div>
+        <div class="mb-2">
+            <span class="badge badge-{{ table.status }}">{{ table.get_status_display }}</span>
+        </div>
+
+        <div class="btn-group" style="justify-content: center; margin-top: 12px;">
+            <a href="{% url 'table_toggle_status' table.pk %}" class="btn btn-sm btn-secondary" title="Cycle Status">
+                🔄 Toggle
+            </a>
+            <a href="{% url 'table_edit' table.pk %}" class="btn btn-sm btn-secondary" title="Edit Table">
+                ✏️
+            </a>
+            <form method="post" action="{% url 'table_delete' table.pk %}" class="delete-form" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger" title="Delete Table">🗑️</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">🪑</div>
+    <h3>No tables configured yet</h3>
+    <p>Set up your café seating layout by adding tables.</p>
+    <a href="{% url 'table_create' %}" class="btn btn-primary">➕ Add First Table</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Inventory — CaféFlow{% endblock %}
+{% block page_title %}Stock & Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>📦 Stock & Inventory</h2>
+        <p class="text-muted">Track ingredients, stock levels, and automatic reorder alerts</p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{% url 'inventory_create' %}" class="btn btn-primary">➕ Add Stock Item</a>
+    </div>
+</div>
+
+<!-- Quick Summary Strip -->
+<div class="summary-strip">
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--accent-primary-light);"></span>
+        <span>Total Items: <strong class="summary-count">{{ items|length }}</strong></span>
+    </div>
+    <div class="summary-item">
+        <span class="summary-dot" style="background: var(--danger);"></span>
+        <span>Low Stock Alert: <strong class="summary-count text-danger">{{ low_stock_count }} items</strong></span>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="filters-bar">
+    <div class="search-input">
+        <span class="search-icon">🔍</span>
+        <form method="get">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search stock item...">
+            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+            {% if stock_filter %}<input type="hidden" name="stock" value="{{ stock_filter }}">{% endif %}
+        </form>
+    </div>
+
+    <select class="filter-select" onchange="window.location.href='?category='+this.value+'{% if stock_filter %}&stock={{ stock_filter }}{% endif %}{% if search %}&search={{ search }}{% endif %}'">
+        <option value="">All Categories</option>
+        {% for cat_val, cat_label in categories %}
+        <option value="{{ cat_val }}" {% if selected_category == cat_val %}selected{% endif %}>{{ cat_label }}</option>
+        {% endfor %}
+    </select>
+
+    <select class="filter-select" onchange="window.location.href='?stock='+this.value+'{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search %}&search={{ search }}{% endif %}'">
+        <option value="">All Stock Levels</option>
+        <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>⚠️ Low Stock Only</option>
+        <option value="ok" {% if stock_filter == 'ok' %}selected{% endif %}>✅ Sufficient Stock</option>
+    </select>
+</div>
+
+{% if items %}
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Quantity in Stock</th>
+                <th>Reorder Level</th>
+                <th>Status</th>
+                <th>Unit Cost</th>
+                <th>Supplier</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td style="font-weight: 600;">{{ item.name }}</td>
+                <td><span class="badge badge-manager">{{ item.get_category_display }}</span></td>
+                <td>
+                    <span style="font-weight: 700; font-size: 1rem;">{{ item.quantity }}</span> {{ item.get_unit_display }}
+                    <div class="stock-bar">
+                        <div class="stock-bar-fill {{ item.stock_status }}" style="width: {% if item.quantity <= 0 %}0%{% elif item.quantity >= item.reorder_level %}100%{% else %}40%{% endif %};"></div>
+                    </div>
+                </td>
+                <td class="text-muted">{{ item.reorder_level }} {{ item.get_unit_display }}</td>
+                <td>
+                    {% if item.stock_status == 'out' %}
+                    <span class="badge badge-out">Out of Stock</span>
+                    {% elif item.stock_status == 'low' %}
+                    <span class="badge badge-low">Low Stock</span>
+                    {% else %}
+                    <span class="badge badge-ok">In Stock</span>
+                    {% endif %}
+                </td>
+                <td>₹{{ item.cost_per_unit|floatformat:2 }}</td>
+                <td>{{ item.supplier|default:"—" }}</td>
+                <td>
+                    <div class="btn-group">
+                        <a href="{% url 'inventory_edit' item.pk %}" class="btn btn-sm btn-secondary" title="Edit Item">✏️</a>
+                        <form method="post" action="{% url 'inventory_delete' item.pk %}" class="delete-form" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Item">🗑️</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📦</div>
+    <h3>No inventory items found</h3>
+    <p>Add ingredients or raw materials to track their stock levels.</p>
+    <a href="{% url 'inventory_create' %}" class="btn btn-primary">➕ Add Inventory Item</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Orders{% endblock %}
+{% block page_title %}Orders{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🧾 Orders</h2>
+    <div class="page-header-actions">
+        <a href="{% url 'order_create' %}" class="btn btn-primary">➕ New Order</a>
+    </div>
+</div>
+
+<div class="filters-bar">
+    <div class="search-input">
+        <span class="search-icon">🔍</span>
+        <form method="get">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search by order ID...">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        </form>
+    </div>
+    <select class="filter-select" onchange="window.location.href='?status='+this.value+'{% if search %}&search={{ search }}{% endif %}'">
+        <option value="">All Statuses</option>
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+{% if orders %}
+<div class="card">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Table</th>
+                <th>Type</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Time</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td><a href="{% url 'order_detail' order.pk %}" style="font-weight: 600;">#{{ order.id }}</a></td>
+                <td>{% if order.table %}Table {{ order.table.number }}{% else %}—{% endif %}</td>
+                <td>{{ order.get_order_type_display }}</td>
+                <td>{{ order.items.count }} item{{ order.items.count|pluralize }}</td>
+                <td style="font-weight: 700;">₹{{ order.total_amount|floatformat:0|intcomma }}</td>
+                <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                <td class="text-muted">{{ order.created_at|timesince }} ago</td>
+                <td>
+                    <div class="btn-group">
+                        <a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-secondary">👁️</a>
+                        {% if order.status != 'served' and order.status != 'cancelled' %}
+                        <a href="{% url 'order_payment' order.pk %}" class="btn btn-sm btn-success">💳</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">🧾</div>
+    <h3>No orders found</h3>
+    <p>Start by creating your first order.</p>
+    <a href="{% url 'order_create' %}" class="btn btn-primary">➕ New Order</a>
+</div>
+{% endif %}
+{% endblock %}

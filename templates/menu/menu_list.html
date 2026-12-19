@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Menu Items{% endblock %}
+{% block page_title %}Menu Items{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>🍽️ Artisan Menu</h2>
+        <span class="text-secondary" style="font-size: 0.88rem;">Manage, organize, and curate your cafe culinary collection</span>
+    </div>
+    <div class="page-header-actions">
+        <a href="{% url 'category_list' %}" class="btn btn-secondary">📂 Categories</a>
+        <a href="{% url 'menu_item_create' %}" class="btn btn-primary" style="background: var(--cafe-accent-gradient); border: none; color: #1a0f07; font-weight: 600;">➕ Add Item</a>
+    </div>
+</div>
+
+<!-- Category Pills Navigation -->
+<div class="menu-filter-container">
+    <div class="menu-pills-scroll">
+        <a href="?{% if search %}search={{ search }}{% endif %}" class="menu-pill {% if not selected_category %}active{% endif %}">
+            <span>✨</span>
+            <span>All Items</span>
+        </a>
+        {% for cat in categories %}
+        <a href="?category={{ cat.id }}{% if search %}&search={{ search }}{% endif %}" class="menu-pill {% if selected_category == cat.id|stringformat:"d" %}active{% endif %}">
+            <span>{{ cat.icon }}</span>
+            <span>{{ cat.name }}</span>
+            <span class="menu-pill-count">{{ cat.item_count }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Search & Secondary Filter Bar -->
+<div class="filters-bar" style="margin-bottom: 24px;">
+    <div class="search-input">
+        <span class="search-icon">🔍</span>
+        <form method="get">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search coffee, bites, desserts...">
+            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        </form>
+    </div>
+    <select class="filter-select" onchange="window.location.href='?category='+this.value+'{% if search %}&search={{ search }}{% endif %}'">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+        {% endfor %}
+    </select>
+    {% if search or selected_category %}
+    <a href="{% url 'menu_list' %}" class="btn btn-sm btn-secondary" style="margin-left: auto;">✕ Reset Filter</a>
+    {% endif %}
+</div>
+
+{% if items %}
+<div class="menu-grid">
+    {% for item in items %}
+    <div class="menu-card {% if not item.is_available %}unavailable{% endif %}">
+        <div class="menu-card-visual">
+            <!-- Floating Availability Badge -->
+            <div class="menu-badge-status {% if item.is_available %}status-available{% else %}status-unavailable{% endif %}">
+                <span class="status-dot"></span>
+                <span>{% if item.is_available %}In Stock{% else %}Sold Out{% endif %}</span>
+            </div>
+
+            <!-- Image with graceful fallback -->
+            {% if item.image %}
+            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="menu-card-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="menu-card-placeholder" style="display: none;">
+                <div class="menu-icon-glow"></div>
+                <div class="menu-icon-disc">{{ item.category.icon }}</div>
+            </div>
+            {% else %}
+            <div class="menu-card-placeholder">
+                <div class="menu-icon-glow"></div>
+                <div class="menu-icon-disc">{{ item.category.icon }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="menu-card-body">
+            <div class="menu-card-top-row">
+                <span class="menu-card-category">{{ item.category.icon }} {{ item.category.name }}</span>
+            </div>
+
+            <h3 class="menu-card-name" title="{{ item.name }}">{{ item.name }}</h3>
+
+            {% if item.description %}
+            <p class="menu-card-desc" title="{{ item.description }}">{{ item.description }}</p>
+            {% else %}
+            <p class="menu-card-desc empty-desc">Artisanal cafe creation crafted to perfection.</p>
+            {% endif %}
+
+            <div class="menu-card-footer">
+                <div class="menu-price-container">
+                    <span class="price-symbol">₹</span>
+                    <span class="menu-card-price">{{ item.price|floatformat:0 }}</span>
+                </div>
+
+                <div class="menu-action-group">
+                    <a href="{% url 'menu_item_toggle' item.pk %}" class="btn-action-icon {% if item.is_available %}action-toggle-active{% else %}action-toggle-inactive{% endif %}" title="{% if item.is_available %}Mark Unavailable{% else %}Mark Available{% endif %}">
+                        {% if item.is_available %}✓{% else %}✕{% endif %}
+                    </a>
+                    <a href="{% url 'menu_item_edit' item.pk %}" class="btn-action-icon action-edit" title="Edit Item">
+                        ✏️
+                    </a>
+                    <form method="post" action="{% url 'menu_item_delete' item.pk %}" class="delete-form" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete {{ item.name|escapejs }}?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-action-icon action-delete" title="Delete Item">
+                            🗑️
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="padding: 60px 20px; text-align: center; border: 1px dashed var(--cafe-card-border); border-radius: 20px; background: var(--cafe-card-bg);">
+    <div class="empty-icon" style="font-size: 3.5rem; margin-bottom: 12px;">☕</div>
+    <h3>No menu items found</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 20px;">{% if search or selected_category %}No items match your active filters. Try clearing the filter.{% else %}Start curating your culinary collection by adding your first menu item.{% endif %}</p>
+    {% if search or selected_category %}
+    <a href="{% url 'menu_list' %}" class="btn btn-secondary" style="margin-right: 8px;">✕ Clear Filters</a>
+    {% endif %}
+    <a href="{% url 'menu_item_create' %}" class="btn btn-primary" style="background: var(--cafe-accent-gradient); border: none; color: #1a0f07; font-weight: 600;">➕ Add Menu Item</a>
+</div>
+{% endif %}
+{% endblock %}

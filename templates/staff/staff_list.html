@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Staff Directory — CaféFlow{% endblock %}
+{% block page_title %}Staff Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>👥 Team & Staff Members</h2>
+        <p class="text-muted">Manage roles, contact details, and café team access</p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{% url 'staff_create' %}" class="btn btn-primary">➕ Add Staff Member</a>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="filters-bar">
+    <div class="search-input">
+        <span class="search-icon">🔍</span>
+        <form method="get">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search by name or username...">
+            {% if selected_role %}<input type="hidden" name="role" value="{{ selected_role }}">{% endif %}
+        </form>
+    </div>
+
+    <select class="filter-select" onchange="window.location.href='?role='+this.value+'{% if search %}&search={{ search }}{% endif %}'">
+        <option value="">All Roles</option>
+        {% for role_val, role_label in roles %}
+        <option value="{{ role_val }}" {% if selected_role == role_val %}selected{% endif %}>{{ role_label }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+{% if staff_list %}
+<div class="grid-3">
+    {% for member in staff_list %}
+    <div class="staff-card">
+        <div class="staff-avatar">
+            {{ member.user.first_name|default:member.user.username|truncatechars:2|upper }}
+        </div>
+        <div class="staff-name">{{ member.full_name }}</div>
+        <div class="staff-email text-muted">@{{ member.user.username }}{% if member.user.email %} · {{ member.user.email }}{% endif %}</div>
+        
+        <div style="margin-bottom: 12px;">
+            <span class="badge badge-{{ member.role }}">{{ member.get_role_display }}</span>
+            {% if member.is_active %}
+            <span class="badge badge-available">Active</span>
+            {% else %}
+            <span class="badge badge-cancelled">Inactive</span>
+            {% endif %}
+        </div>
+
+        <div class="staff-details">
+            {% if member.phone %}
+            <div style="margin-bottom: 4px;">📞 {{ member.phone }}</div>
+            {% endif %}
+            {% if member.salary > 0 %}
+            <div style="margin-bottom: 4px;">💰 ₹{{ member.salary|floatformat:0|intcomma }}/mo</div>
+            {% endif %}
+            <div class="text-muted" style="font-size: 0.78rem;">Joined {{ member.hire_date|date:"M d, Y" }}</div>
+        </div>
+
+        <div class="staff-actions">
+            <a href="{% url 'staff_edit' member.pk %}" class="btn btn-sm btn-secondary">✏️ Edit</a>
+            <form method="post" action="{% url 'staff_delete' member.pk %}" class="delete-form" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">🗑️ Remove</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">👥</div>
+    <h3>No staff members found</h3>
+    <p>Add waiters, cashiers, chefs, and managers to coordinate your team.</p>
+    <a href="{% url 'staff_create' %}" class="btn btn-primary">➕ Add Staff Member</a>
+</div>
+{% endif %}
+{% endblock %}
