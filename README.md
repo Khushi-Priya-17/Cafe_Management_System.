@@ -38,8 +38,8 @@ cafe_manage/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com
-   cd cafe_manage
+   git clone https://github.com.
+   cd Cafe_Management_System.
    ```
 
 2. **Install dependencies:**
