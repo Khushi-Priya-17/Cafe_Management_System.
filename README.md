@@ -1,4 +1,4 @@
-# Cafe Management System (`cafe_manage`)
+# Cafe Management System
 
 A full-stack web application built with **Django** to streamline daily cafe operations—from table reservations and menu management to order processing, inventory tracking, staff management, and sales reporting.
 
